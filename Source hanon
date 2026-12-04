@@ -1,0 +1,40 @@
+import os
+import time
+import requests
+
+TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+API_URL = f"https://api.telegram.org/bot{TOKEN}"
+
+
+def main():
+    if not TOKEN:
+        raise ValueError("TELEGRAM_BOT_TOKEN is missing")
+
+    offset = None
+    print("Bot is running...")
+
+    while True:
+        params = {"timeout": 30}
+        if offset is not None:
+            params["offset"] = offset
+
+        res = requests.get(f"{API_URL}/getUpdates", params=params, timeout=40)
+        data = res.json()
+
+        if data.get("ok"):
+            for update in data.get("result", []):
+                offset = update["update_id"] + 1
+                msg = update.get("message")
+                if msg and "text" in msg:
+                    chat_id = msg["chat"]["id"]
+                    text = msg["text"]
+                    requests.post(
+                        f"{API_URL}/sendMessage",
+                        json={"chat_id": chat_id, "text": f"وصلتني رسالتك: {text}"},
+                        timeout=15,
+                    )
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    main()
